@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ethos Speedtyping v7</title>
+  <meta name="description" content="Test de mecanografía moderno con métricas en vivo, dashboard de progreso, perfil con niveles y temas glass. Por Ethos Labs.">
+  <meta name="theme-color" content="#0a0c12">
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Ethos Speedtyping">
+  <meta property="og:description" content="Test de mecanografía moderno con métricas en vivo, dashboard de progreso y perfil con niveles.">
+  <meta property="og:image" content="icons/icon-512.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Ethos Speedtyping">
+  <meta name="twitter:description" content="Test de mecanografía moderno con métricas en vivo, dashboard de progreso y perfil con niveles.">
+  <meta name="twitter:image" content="icons/icon-512.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/profile.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-theme="midnight">
+
+  <div class="app-shell">
+    <header class="topbar glass-panel">
+      <div class="brand">
+        <span class="brand-mark">Ethos<span>Speedtyping</span></span>
+        <span class="brand-version">v7.0</span>
+      </div>
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-view="typingView">Escribir</button>
+        <button class="nav-tab" data-view="dashboardView">Dashboard</button>
+        <button class="nav-tab" data-view="profileView">Perfil</button>
+        <button class="nav-tab" data-view="settingsView">Ajustes</button>
+      </nav>
+    </header>
+
+    <!-- ===================== TYPING VIEW ===================== -->
+    <main id="typingView" class="view active">
+      <div id="typingPanel" class="glass-panel typing-panel">
+        <div class="config-bar">
+          <div class="chip-group">
+            <button class="chip" data-mode="time">Tiempo</button>
+            <button class="chip" data-mode="words">Palabras</button>
+          </div>
+          <div class="chip-group">
+            <button class="chip" data-duration="15">15s</button>
+            <button class="chip" data-duration="30">30s</button>
+            <button class="chip" data-duration="60">60s</button>
+            <button class="chip" data-duration="120">120s</button>
+          </div>
+          <select id="categorySelect" class="category-select"></select>
+        </div>
+
+        <div class="live-metrics">
+          <div class="metric accent">
+            <div class="metric-value" id="wpmValue">0</div>
+            <div class="metric-label">WPM</div>
+          </div>
+          <div class="metric">
+            <div class="metric-value" id="accValue">100%</div>
+            <div class="metric-label">Precisión</div>
+          </div>
+          <div class="metric">
+            <div class="metric-value" id="timeValue">30</div>
+            <div class="metric-label">Tiempo</div>
+          </div>
+        </div>
+
+        <div id="textDisplay" class="text-display"></div>
+        <input id="hiddenInput" class="hidden-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+
+        <div class="start-hint" id="startHint">Haz clic en el texto y empieza a escribir…</div>
+
+        <div class="action-row">
+          <button class="btn" id="restartBtn">↻ Reiniciar</button>
+        </div>
+      </div>
+
+      <div id="resultsPanel" class="glass-panel results-card" style="display:none"></div>
+    </main>
+
+    <!-- ===================== DASHBOARD VIEW ===================== -->
+    <section id="dashboardView" class="view">
+      <div class="dash-summary-row">
+        <div class="dash-mini-stat glass-panel">
+          <div class="metric-value" id="dashTestsCompleted">0</div>
+          <div class="metric-label">Tests completados</div>
+        </div>
+        <div class="dash-mini-stat glass-panel">
+          <div class="metric-value" id="dashBestWpm">0</div>
+          <div class="metric-label">Mejor WPM</div>
+        </div>
+        <div class="dash-mini-stat glass-panel">
+          <div class="metric-value" id="dashAvgWpm">0</div>
+          <div class="metric-label">WPM promedio</div>
+        </div>
+        <div class="dash-mini-stat glass-panel">
+          <div class="metric-value" id="dashAvgAcc">100%</div>
+          <div class="metric-label">Precisión media</div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="glass-panel dash-card">
+          <h3 class="section-heading">Progreso reciente</h3>
+          <p class="section-sub">Últimos tests (WPM)</p>
+          <div class="chart-wrap" id="wpmChart"></div>
+        </div>
+        <div class="glass-panel dash-card">
+          <h3 class="section-heading">Historial</h3>
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PROFILE VIEW ===================== -->
+    <section id="profileView" class="view"></section>
+
+    <!-- ===================== SETTINGS VIEW ===================== -->
+    <section id="settingsView" class="view">
+      <div class="glass-panel dash-card">
+        <h3 class="section-heading">Tema visual</h3>
+        <p class="section-sub">Elige la paleta de color de la app</p>
+        <div class="theme-grid" id="themeGrid"></div>
+      </div>
+
+      <div class="glass-panel dash-card" style="margin-top:18px">
+        <h3 class="section-heading">Preferencias</h3>
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">Sonido al escribir</div>
+            <div class="settings-label-sub">Reproduce un clic suave por pulsación</div>
+          </div>
+          <div class="toggle" id="soundToggle"></div>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">Difuminar texto no escrito</div>
+            <div class="settings-label-sub">Solo muestra con claridad lo que ya escribiste</div>
+          </div>
+          <div class="toggle" id="blurToggle"></div>
+        </div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">Temporizador grande arriba</div>
+            <div class="settings-label-sub">Muestra el tiempo restante en formato banner</div>
+          </div>
+          <div class="toggle" id="timerPosToggle"></div>
+        </div>
+      </div>
+
+      <div class="glass-panel dash-card" style="margin-top:18px">
+        <h3 class="section-heading">Datos</h3>
+        <p class="section-sub">Borra tu historial y estadísticas guardadas en este navegador</p>
+        <button class="btn" id="resetStatsBtn">Reiniciar estadísticas</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================== SCRIPTS ===================== -->
+  <script src="js/storage/utils.js"></script>
+  <script src="js/services/themes.js"></script>
+  <script src="js/services/settings.js"></script>
+  <script src="js/services/timer.js"></script>
+  <script src="js/services/stats.js"></script>
+  <script src="js/services/history.js"></script>
+  <script src="js/services/profile.js"></script>
+  <script src="js/services/typing.js"></script>
+  <script src="js/core/app.js"></script>
+</body>
+</html>
