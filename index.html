@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ethos Speedtyping v7.2</title>
+  <title>Ethos Speedtyping v7.3</title>
   <meta name="description" content="Test de mecanografía moderno con teclado interactivo, filtros de accesibilidad y carrusel centrado.">
   <meta name="theme-color" content="#0a0c12">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
   <link rel="stylesheet" href="css/main.css">
 </head>
 <body data-theme="midnight">
@@ -41,7 +44,7 @@
     <header class="topbar glass-panel">
       <div class="brand">
         <span class="brand-mark">Ethos<span>Speedtyping</span></span>
-        <span class="brand-version">v7.2</span>
+        <span class="brand-version">v7.3</span>
       </div>
       <nav class="nav-tabs">
         <button class="nav-tab active" data-view="typingView">Escribir</button>
@@ -131,7 +134,7 @@
 
     <section id="practiceView" class="view">
       <div class="glass-panel dash-card">
-        <h3 class="section-heading">🎯 Práctica Guiada con Teclado Digital</h3>
+        <h3 class="section-heading">🎯 Práctica Guiada con Teclado Real</h3>
         <p class="section-sub">Escribe la frase de abajo siguiendo la tecla iluminada en amarillo. Pulsa <kbd>Enter</kbd> al terminar para procesarla.</p>
         
         <div class="carousel-container practice-carousel">
@@ -140,19 +143,26 @@
         <input id="practiceHiddenInput" class="hidden-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
         
         <div class="interactive-keyboard" id="digitalKeyboard">
-          <div class="kbd-row">
+          <div class="kbd-row row-letters-1">
+            <span class="key key-tab">Tab</span>
             <span class="key" id="key-Q">Q</span><span class="key" id="key-W">W</span><span class="key" id="key-E">E</span><span class="key" id="key-R">R</span><span class="key" id="key-T">T</span>
             <span class="key" id="key-Y">Y</span><span class="key" id="key-U">U</span><span class="key" id="key-I">I</span><span class="key" id="key-O">O</span><span class="key" id="key-P">P</span>
+            <span class="key key-bracket">[</span>
           </div>
-          <div class="kbd-row">
+          <div class="kbd-row row-letters-2">
+            <span class="key key-caps">Bloq Mayús</span>
             <span class="key" id="key-A">A</span><span class="key" id="key-S">S</span><span class="key" id="key-D">D</span><span class="key" id="key-F">F</span><span class="key" id="key-G">G</span>
             <span class="key" id="key-H">H</span><span class="key" id="key-J">J</span><span class="key" id="key-K">K</span><span class="key" id="key-L">L</span><span class="key" id="key-Ñ">Ñ</span>
+            <span class="key key-quote">"</span>
           </div>
-          <div class="kbd-row">
+          <div class="kbd-row row-letters-3">
+            <span class="key key-shift-l">Shift</span>
             <span class="key" id="key-Z">Z</span><span class="key" id="key-X">X</span><span class="key" id="key-C">C</span><span class="key" id="key-V">V</span><span class="key" id="key-B">B</span>
             <span class="key" id="key-N">N</span><span class="key" id="key-M">M</span><span class="key" id="key-COMMA">,</span><span class="key" id="key-PERIOD">.</span><span class="key" id="key-MINUS">-</span>
+            <span class="key key-shift-r">Shift</span>
           </div>
-          <div class="kbd-row">
+          <div class="kbd-row row-bottom">
+            <span class="key key-ctrl">Ctrl</span>
             <span class="key key-space" id="key-SPACE">Espacio</span>
             <span class="key key-enter" id="key-ENTER">Enter ↵</span>
           </div>
@@ -185,6 +195,14 @@
       </div>
 
       <div class="dashboard-grid">
+        <div class="glass-panel dash-card chart-card">
+          <h3 class="section-heading">Evolución de Velocidad (WPM)</h3>
+          <p class="section-sub">Gráfica lineal de tus últimas sesiones realizadas</p>
+          <div class="canvas-container">
+            <canvas id="progressChart"></canvas>
+          </div>
+        </div>
+
         <div class="glass-panel dash-card">
           <h3 class="section-heading">Historial Reciente</h3>
           <p class="section-sub">Resultados guardados localmente</p>
@@ -198,19 +216,48 @@
     <section id="profileView" class="view">
       <div class="glass-panel dash-card">
         <h3 class="section-heading">Perfil de Mecanógrafo</h3>
-        <p class="section-sub">Personaliza tu identidad en la plataforma.</p>
+        <p class="section-sub">Personaliza tu identidad visual y progresa en los rangos.</p>
         
-        <div class="profile-editor">
-          <div class="form-group">
-            <label for="usernameInput">Nombre de Usuario:</label>
-            <input type="text" id="usernameInput" class="custom-input" value="EthosTypist">
+        <div class="profile-container">
+          <div class="avatar-column">
+            <div class="profile-avatar-wrapper" id="profileFrame">
+              <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Ethos1" alt="Avatar de Usuario" class="profile-avatar-img" id="currentAvatarImg">
+            </div>
+            
+            <h4 style="margin-top: 15px; text-align:center;">Cambiar Avatar:</h4>
+            <div class="avatar-selector-grid">
+              <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Ethos1" class="avatar-option" data-avatar="Ethos1">
+              <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Cyber" class="avatar-option" data-avatar="Cyber">
+              <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Neon" class="avatar-option" data-avatar="Neon">
+              <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Retro" class="avatar-option" data-avatar="Retro">
+              <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Alpha" class="avatar-option" data-avatar="Alpha">
+            </div>
           </div>
-          <div class="profile-rank-card">
-            <h4>Rango de Escritura</h4>
-            <div class="rank-badge" id="userRank">Recluta (Bronce)</div>
-            <p>Completa tests en el modo velocidad para subir de rango y acumular experiencia.</p>
+
+          <div class="profile-details-column">
+            <div class="form-group">
+              <label for="usernameInput">Nombre de Usuario:</label>
+              <input type="text" id="usernameInput" class="custom-input" value="EthosTypist">
+            </div>
+
+            <div class="profile-rank-card" style="margin-top: 15px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h4>Rango de Escritura</h4>
+                <div class="rank-badge" id="userRank">Recluta (Bronce)</div>
+              </div>
+              
+              <div class="xp-bar-container">
+                <div class="xp-bar-fill" id="xpBarFill" style="width: 25%;"></div>
+              </div>
+              <div class="xp-labels">
+                <span id="xpCurrent">25 WPM</span>
+                <span id="xpGoal">Siguiente Rango: 40 WPM</span>
+              </div>
+              <p style="margin-top: 12px; font-size: 0.85rem; color: var(--text-muted);">Completa tests para incrementar tu velocidad punta de WPM y desbloquear nuevos marcos dinámicos para tu avatar.</p>
+            </div>
+
+            <button class="btn btn-primary" id="saveProfileBtn" style="width: 100%; justify-content: center; margin-top: 15px;">Guardar Perfil</button>
           </div>
-          <button class="btn btn-primary" id="saveProfileBtn">Guardar Perfil</button>
         </div>
       </div>
     </section>

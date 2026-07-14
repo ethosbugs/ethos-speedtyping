@@ -1,5 +1,5 @@
 /**
- * ETHOS SPEEDTYPING v7.2 - ENGINE CORE NATIVO
+ * ETHOS SPEEDTYPING v7.3 - ENGINE CORE NATIVO
  */
 
 // --- SEMILLAS DE BASE DE DATOS LOCALES ---
@@ -54,6 +54,9 @@ let appState = {
     totalTyped: 0
   },
   
+  // Historial para gráficas
+  historyWpm: [10, 25, 30, 42], // Valores por defecto ilustrativos iniciales
+  
   // Preferencias
   soundEnabled: true,
   ignoreCase: false,
@@ -61,6 +64,7 @@ let appState = {
   
   // Perfil
   username: "EthosTypist",
+  avatarSeed: "Ethos1",
   bestWpm: 0,
   testsCompleted: 0,
 
@@ -73,7 +77,9 @@ let appState = {
   }
 };
 
-// --- SÍNTESIS DE AUDIO REALISTA (Web Audio API) ---
+let progressChartInstance = null; // Instancia global de Chart.js
+
+// --- SÍNTESIS DE AUDIO REALISTA ---
 function playKeyboardClick() {
   if (!appState.soundEnabled) return;
   try {
@@ -97,25 +103,16 @@ function playKeyboardClick() {
   }
 }
 
-// --- CONFIGURACIÓN DE FILTROS (Mayúsculas y Puntuación) ---
+// --- CONSTRUCTOR DE TEXTO Y EFECTO CARRUSEL ---
 function sanitizeText(text) {
   let result = text;
-  
-  // Aplicar filtro de ignorar mayúsculas
-  if (appState.ignoreCase) {
-    result = result.toLowerCase();
-  }
-  
-  // Aplicar filtro de ignorar puntuación
+  if (appState.ignoreCase) result = result.toLowerCase();
   if (appState.ignorePunctuation) {
-    // Elimina caracteres especiales comunes dejando solo letras, números y espacios
     result = result.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"'¿]/g, "");
   }
-  
   return result;
 }
 
-// --- CONSTRUCTOR DE TEXTO Y EFECTO CARRUSEL CENTRADO ---
 function generateText() {
   const list = CATEGORIES_DATA[appState.selectedCategory] || CATEGORIES_DATA['spanish'];
   let rawText = "";
@@ -123,8 +120,6 @@ function generateText() {
     rawText += list[Math.floor(Math.random() * list.length)] + " ";
   }
   rawText = rawText.trim();
-  
-  // Aplicar filtros de texto antes de pintar
   rawText = sanitizeText(rawText);
 
   appState.words = rawText.split(/\s+/);
@@ -155,7 +150,6 @@ function generateText() {
   alignCarousel('textDisplay', appState.activeWordIndex, '.carousel-container');
 }
 
-// --- CÁLCULO DE ALINEACIÓN DEL CARRUSEL ---
 function alignCarousel(displayId, activeIndex, containerSelector) {
   const container = document.querySelector(containerSelector);
   const textDisplay = document.getElementById(displayId);
@@ -186,7 +180,6 @@ hiddenInput.addEventListener('input', (e) => {
   const activeWordSpan = document.getElementById(`word-${appState.activeWordIndex}`);
   
   if (!activeWordSpan) return;
-  
   const letterSpans = activeWordSpan.querySelectorAll('.letter');
   
   playKeyboardClick();
@@ -230,12 +223,8 @@ hiddenInput.addEventListener('input', (e) => {
   calculateLiveMetrics();
 });
 
-// --- CRONÓMETRO ---
 function startTimer() {
-  if (appState.timerInterval) {
-    clearInterval(appState.timerInterval);
-  }
-  
+  if (appState.timerInterval) clearInterval(appState.timerInterval);
   appState.timeLeft = appState.gameMode === 'time' ? appState.duration : 0;
   document.getElementById('timeValue').textContent = appState.timeLeft;
   
@@ -243,9 +232,7 @@ function startTimer() {
     if (appState.gameMode === 'time') {
       appState.timeLeft--;
       document.getElementById('timeValue').textContent = appState.timeLeft;
-      if (appState.timeLeft <= 0) {
-        endGame();
-      }
+      if (appState.timeLeft <= 0) endGame();
     } else {
       appState.timeLeft++;
       document.getElementById('timeValue').textContent = appState.timeLeft;
@@ -255,10 +242,7 @@ function startTimer() {
 
 function calculateLiveMetrics() {
   const totalCorrect = appState.stats.correctChars;
-  const elapsed = appState.gameMode === 'time' 
-    ? (appState.duration - appState.timeLeft) 
-    : appState.timeLeft;
-    
+  const elapsed = appState.gameMode === 'time' ? (appState.duration - appState.timeLeft) : appState.timeLeft;
   if (elapsed <= 0) return;
   
   const wpm = Math.round((totalCorrect / 5) / (elapsed / 60));
@@ -280,6 +264,11 @@ function endGame() {
 
   appState.testsCompleted++;
   if (wpm > appState.bestWpm) appState.bestWpm = wpm;
+  
+  // Guardar WPM en histórico (máx 10 registros)
+  appState.historyWpm.push(wpm);
+  if (appState.historyWpm.length > 10) appState.historyWpm.shift();
+
   saveData();
   updateDashboard();
 
@@ -322,14 +311,12 @@ function resetGame() {
   setTimeout(() => { hiddenInput.focus(); }, 50);
 }
 
-// --- SECCIÓN MODO DE PRÁCTICA CON TECLADO VIRTUAL ---
+// --- MODO DE PRÁCTICA CON TECLADO VIRTUAL ---
 const practiceHiddenInput = document.getElementById('practiceHiddenInput');
 
 function loadPracticeSentence() {
   const list = CATEGORIES_DATA[appState.selectedCategory] || CATEGORIES_DATA['spanish'];
   let phrase = list[Math.floor(Math.random() * list.length)];
-  
-  // Limitar frase de práctica a 5 palabras si se prefiere más fácil, o sanitizar
   phrase = sanitizeText(phrase);
   
   appState.practice.words = phrase.split(/\s+/);
@@ -359,23 +346,18 @@ function loadPracticeSentence() {
   highlightNextKey();
 }
 
-// Identifica la tecla que se debe pulsar y la ilumina en amarillo
 function highlightNextKey() {
-  // Limpiar pistas anteriores
   document.querySelectorAll('.key').forEach(key => key.classList.remove('next-key-hint'));
   
   if (appState.practice.hasFinished) {
-    // Al finalizar toda la frase de práctica, resaltar la tecla ENTER
     document.getElementById('key-ENTER').classList.add('next-key-hint');
     return;
   }
   
   const activeWord = appState.practice.words[appState.practice.activeWordIndex];
   const typedVal = practiceHiddenInput.value;
-  
   let nextChar = '';
   
-  // Si el usuario ya completó los caracteres de la palabra activa, el siguiente carácter es un Espacio
   if (typedVal.length === activeWord.length) {
     nextChar = ' ';
   } else {
@@ -384,7 +366,6 @@ function highlightNextKey() {
   
   if (!nextChar) return;
   
-  // Buscar elemento de la tecla correspondiente en el teclado virtual
   let keyId = '';
   if (nextChar === ' ') {
     keyId = 'key-SPACE';
@@ -404,24 +385,18 @@ function highlightNextKey() {
   }
 }
 
-// Escuchador de entrada de caracteres para la Práctica Interactiva
 practiceHiddenInput.addEventListener('input', () => {
   const typedVal = practiceHiddenInput.value;
   const activeWord = appState.practice.words[appState.practice.activeWordIndex];
   const activeWordSpan = document.getElementById(`pword-${appState.practice.activeWordIndex}`);
   
   if (!activeWordSpan) return;
-  
   const letterSpans = activeWordSpan.querySelectorAll('.letter');
   playKeyboardClick();
   
   if (typedVal.endsWith(' ')) {
     const cleanVal = typedVal.trim();
-    if (cleanVal === activeWord) {
-      activeWordSpan.className = 'word completed';
-    } else {
-      activeWordSpan.className = 'word completed incorrect-word';
-    }
+    activeWordSpan.className = cleanVal === activeWord ? 'word completed' : 'word completed incorrect-word';
     
     appState.practice.activeWordIndex++;
     practiceHiddenInput.value = '';
@@ -437,11 +412,9 @@ practiceHiddenInput.addEventListener('input', () => {
     return;
   }
   
-  // Feedback visual de errores de la palabra activa en Práctica
   for (let i = 0; i < letterSpans.length; i++) {
     const targetChar = activeWord[i];
     const typedChar = typedVal[i];
-    
     if (typedChar === undefined) {
       letterSpans[i].className = 'letter pending';
     } else if (typedChar === targetChar) {
@@ -450,41 +423,121 @@ practiceHiddenInput.addEventListener('input', () => {
       letterSpans[i].className = 'letter incorrect';
     }
   }
-  
   highlightNextKey();
 });
 
-// Registrar evento de tecla Enter para procesar la frase acabada en Práctica
 practiceHiddenInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
     if (appState.practice.hasFinished) {
-      alert("¡Excelente trabajo completando esta frase!");
       loadPracticeSentence();
       practiceHiddenInput.focus();
-    } else {
-      // Si no ha acabado toda la frase, Enter no avanza
-      alert("Debes escribir todas las palabras de la frase antes de pulsar Enter.");
     }
   }
 });
 
-// Forzar foco al hacer clic en el teclado de práctica o el texto
-document.querySelector('.practice-carousel').addEventListener('click', () => {
-  practiceHiddenInput.focus();
-});
-document.getElementById('digitalKeyboard').addEventListener('click', () => {
-  practiceHiddenInput.focus();
-});
-
-// Botón para saltar frase
+document.querySelector('.practice-carousel').addEventListener('click', () => { practiceHiddenInput.focus(); });
+document.getElementById('digitalKeyboard').addEventListener('click', () => { practiceHiddenInput.focus(); });
 document.getElementById('nextPracticeBtn').addEventListener('click', () => {
   loadPracticeSentence();
   practiceHiddenInput.focus();
 });
 
+// --- SISTEMA DE GRÁFICAS DE CHART.JS ---
+function initOrUpdateChart() {
+  const ctx = document.getElementById('progressChart').getContext('2d');
+  const labels = appState.historyWpm.map((_, i) => `Test ${i + 1}`);
+  
+  // Obtener color del tema actual para la línea
+  const theme = document.body.getAttribute('data-theme') || 'midnight';
+  let accentColor = '#5865f2';
+  if (theme === 'aurora') accentColor = '#10b981';
+  if (theme === 'ember') accentColor = '#f97316';
+  if (theme === 'mono') accentColor = '#ffffff';
 
-// --- NAVEGACIÓN Y CONFIGURACIÓN ---
+  if (progressChartInstance) {
+    progressChartInstance.data.labels = labels;
+    progressChartInstance.data.datasets[0].data = appState.historyWpm;
+    progressChartInstance.data.datasets[0].borderColor = accentColor;
+    progressChartInstance.data.datasets[0].backgroundColor = accentColor + '22';
+    progressChartInstance.update();
+  } else {
+    progressChartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Velocidad (WPM)',
+          data: appState.historyWpm,
+          borderColor: accentColor,
+          backgroundColor: accentColor + '22',
+          borderWidth: 3,
+          fill: true,
+          tension: 0.35,
+          pointBackgroundColor: accentColor,
+          pointHoverRadius: 7
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+            ticks: { color: '#6b7280', font: { family: 'Inter' } }
+          },
+          y: {
+            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+            ticks: { color: '#6b7280', font: { family: 'Inter' } },
+            suggestedMin: 0
+          }
+        }
+      }
+    });
+  }
+}
+
+// --- SISTEMA DE PROGRESO DE RANGOS ---
+function updateRankAndXP() {
+  const wpm = appState.bestWpm;
+  let rank = "Recluta (Bronce)";
+  let min = 0;
+  let max = 40;
+  let frameClass = "frame-bronze";
+
+  if (wpm >= 40 && wpm < 70) {
+    rank = "Veterano (Plata)";
+    min = 40;
+    max = 70;
+    frameClass = "frame-silver";
+  } else if (wpm >= 70 && wpm < 100) {
+    rank = "Maestro (Oro)";
+    min = 70;
+    max = 100;
+    frameClass = "frame-gold";
+  } else if (wpm >= 100) {
+    rank = "Cósmico (Diamante)";
+    min = 100;
+    max = 150;
+    frameClass = "frame-diamond";
+  }
+
+  // Actualizar marco visual del avatar
+  const frame = document.getElementById('profileFrame');
+  frame.className = `profile-avatar-wrapper ${frameClass}`;
+
+  // Actualizar barra e indicadores
+  document.getElementById('userRank').textContent = rank;
+  const progressPercent = Math.min(100, Math.max(0, ((wpm - min) / (max - min)) * 100));
+  document.getElementById('xpBarFill').style.width = `${progressPercent}%`;
+  document.getElementById('xpCurrent').textContent = `${wpm} WPM`;
+  document.getElementById('xpGoal').textContent = wpm >= 100 ? "¡Nivel Máximo!" : `Siguiente Rango: ${max} WPM`;
+}
+
+// --- NAVEGACIÓN SPA ---
 document.querySelectorAll('.nav-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
@@ -499,11 +552,13 @@ document.querySelectorAll('.nav-tab').forEach(tab => {
     } else if (viewId === 'practiceView') {
       loadPracticeSentence();
       setTimeout(() => { practiceHiddenInput.focus(); }, 150);
+    } else if (viewId === 'dashboardView') {
+      setTimeout(initOrUpdateChart, 50); // Generar gráfico al renderizar
     }
   });
 });
 
-// Atajo de Teclado global (Ctrl + Enter) para reiniciar partida
+// Atajo de Teclado global
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.key === 'Enter') {
     e.preventDefault();
@@ -511,7 +566,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// --- SELECTORES DE MODOS (TIEMPO / PALABRAS) ---
+// Selector de Modos de Juego
 document.querySelectorAll('[data-mode]').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
@@ -552,8 +607,10 @@ function loadData() {
   if (data) {
     const parsed = JSON.parse(data);
     appState.username = parsed.username || "EthosTypist";
+    appState.avatarSeed = parsed.avatarSeed || "Ethos1";
     appState.bestWpm = parsed.bestWpm || 0;
     appState.testsCompleted = parsed.testsCompleted || 0;
+    appState.historyWpm = parsed.historyWpm || [10, 25, 30, 42];
     appState.soundEnabled = parsed.soundEnabled !== undefined ? parsed.soundEnabled : true;
     appState.ignoreCase = parsed.ignoreCase !== undefined ? parsed.ignoreCase : false;
     appState.ignorePunctuation = parsed.ignorePunctuation !== undefined ? parsed.ignorePunctuation : false;
@@ -563,13 +620,19 @@ function loadData() {
     document.getElementById('ignoreCaseToggle').checked = appState.ignoreCase;
     document.getElementById('ignorePunctuationToggle').checked = appState.ignorePunctuation;
   }
+  
+  // Sincronizar Avatar visualmente
+  const avatarUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${appState.avatarSeed}`;
+  document.getElementById('currentAvatarImg').src = avatarUrl;
 }
 
 function saveData() {
   const data = {
     username: appState.username,
+    avatarSeed: appState.avatarSeed,
     bestWpm: appState.bestWpm,
     testsCompleted: appState.testsCompleted,
+    historyWpm: appState.historyWpm,
     soundEnabled: appState.soundEnabled,
     ignoreCase: appState.ignoreCase,
     ignorePunctuation: appState.ignorePunctuation
@@ -581,14 +644,28 @@ function updateDashboard() {
   document.getElementById('dashTestsCompleted').textContent = appState.testsCompleted;
   document.getElementById('dashBestWpm').textContent = appState.bestWpm;
   
-  let rank = "Principiante (Bronce)";
-  if (appState.bestWpm > 40) rank = "Intermedio (Plata)";
-  if (appState.bestWpm > 70) rank = "Experto (Oro)";
-  if (appState.bestWpm > 100) rank = "Mecanógrafo Cósmico (Diamante)";
-  
-  const userRankDiv = document.getElementById('userRank');
-  if (userRankDiv) userRankDiv.textContent = rank;
+  const sum = appState.historyWpm.reduce((a, b) => a + b, 0);
+  const avg = appState.historyWpm.length > 0 ? Math.round(sum / appState.historyWpm.length) : 0;
+  document.getElementById('dashAvgWpm').textContent = avg;
+
+  updateRankAndXP();
 }
+
+// --- EVENTOS DEL PERFIL ---
+document.querySelectorAll('.avatar-option').forEach(img => {
+  img.addEventListener('click', () => {
+    const seed = img.getAttribute('data-avatar');
+    appState.avatarSeed = seed;
+    document.getElementById('currentAvatarImg').src = `https://api.dicebear.com/7.x/bottts/svg?seed=${seed}`;
+  });
+});
+
+document.getElementById('saveProfileBtn').addEventListener('click', () => {
+  appState.username = document.getElementById('usernameInput').value;
+  saveData();
+  updateRankAndXP();
+  alert("¡Perfil de Mecanógrafo actualizado con éxito!");
+});
 
 // --- AJUSTES Y EVENTOS ---
 document.getElementById('soundToggle').addEventListener('change', (e) => {
@@ -599,19 +676,13 @@ document.getElementById('soundToggle').addEventListener('change', (e) => {
 document.getElementById('ignoreCaseToggle').addEventListener('change', (e) => {
   appState.ignoreCase = e.target.checked;
   saveData();
-  resetGame(); // Regenerar texto con el cambio aplicado
+  resetGame();
 });
 
 document.getElementById('ignorePunctuationToggle').addEventListener('change', (e) => {
   appState.ignorePunctuation = e.target.checked;
   saveData();
-  resetGame(); // Regenerar texto con el cambio aplicado
-});
-
-document.getElementById('saveProfileBtn').addEventListener('click', () => {
-  appState.username = document.getElementById('usernameInput').value;
-  saveData();
-  alert("¡Perfil guardado correctamente!");
+  resetGame();
 });
 
 document.getElementById('resetStatsBtn').addEventListener('click', () => {
@@ -632,6 +703,7 @@ document.querySelectorAll('.theme-option').forEach(opt => {
     opt.classList.add('active');
     const theme = opt.getAttribute('data-theme');
     document.body.setAttribute('data-theme', theme);
+    if (progressChartInstance) initOrUpdateChart(); // Actualizar colores en caliente
   });
 });
 
@@ -639,9 +711,8 @@ document.querySelectorAll('.theme-option').forEach(opt => {
 function initOnboarding() {
   const modal = document.getElementById('onboardingModal');
   const hasCompleted = localStorage.getItem('ethos_onboarding_done');
-  if (!hasCompleted) {
-    modal.style.display = 'flex';
-  }
+  if (!hasCompleted) modal.style.display = 'flex';
+  
   document.getElementById('closeOnboardingBtn').addEventListener('click', () => {
     localStorage.setItem('ethos_onboarding_done', 'true');
     modal.style.display = 'none';
