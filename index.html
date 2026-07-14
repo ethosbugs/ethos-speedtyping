@@ -3,65 +3,81 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ethos Speedtyping v7</title>
-  <meta name="description" content="Test de mecanografía moderno con métricas en vivo, dashboard de progreso, perfil con niveles y temas glass. Por Ethos Labs.">
+  <title>Ethos Speedtyping v7.1</title>
+  <meta name="description" content="Test de mecanografía moderno con métricas en vivo, dashboard de progreso, perfil con niveles y temas glass.">
   <meta name="theme-color" content="#0a0c12">
-  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="manifest" href="manifest.json">
-
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Ethos Speedtyping">
-  <meta property="og:description" content="Test de mecanografía moderno con métricas en vivo, dashboard de progreso y perfil con niveles.">
-  <meta property="og:image" content="icons/icon-512.png">
-
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Ethos Speedtyping">
-  <meta name="twitter:description" content="Test de mecanografía moderno con métricas en vivo, dashboard de progreso y perfil con niveles.">
-  <meta name="twitter:image" content="icons/icon-512.png">
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/main.css">
-  <link rel="stylesheet" href="css/themes.css">
-  <link rel="stylesheet" href="css/animations.css">
-  <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/profile.css">
-  <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body data-theme="midnight">
+
+  <div id="onboardingModal" class="modal-overlay">
+    <div class="glass-panel modal-content">
+      <div class="modal-header">
+        <h2>⚡ ¡Bienvenido a Ethos Speedtyping!</h2>
+      </div>
+      <p>Lleva tu velocidad de escritura al siguiente nivel con nuestro sistema de carrusel interactivo en tiempo real.</p>
+      <div class="tutorial-steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <p><strong>Escribe:</strong> La palabra activa siempre estará en el centro de tu pantalla.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <p><strong>Corrige:</strong> Si fallas una letra, se iluminará de rojo. ¡Corrígela para avanzar!</p>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <p><strong>Ahorra tiempo:</strong> Usa <kbd>Ctrl</kbd> + <kbd>Enter</kbd> en cualquier momento para reiniciar.</p>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="closeOnboardingBtn">¡Entendido, a escribir!</button>
+    </div>
+  </div>
 
   <div class="app-shell">
     <header class="topbar glass-panel">
       <div class="brand">
         <span class="brand-mark">Ethos<span>Speedtyping</span></span>
-        <span class="brand-version">v7.0</span>
+        <span class="brand-version">v7.1</span>
       </div>
       <nav class="nav-tabs">
         <button class="nav-tab active" data-view="typingView">Escribir</button>
+        <button class="nav-tab" data-view="practiceView">Práctica</button>
         <button class="nav-tab" data-view="dashboardView">Dashboard</button>
         <button class="nav-tab" data-view="profileView">Perfil</button>
         <button class="nav-tab" data-view="settingsView">Ajustes</button>
       </nav>
     </header>
 
-    <!-- ===================== TYPING VIEW ===================== -->
     <main id="typingView" class="view active">
       <div id="typingPanel" class="glass-panel typing-panel">
         <div class="config-bar">
           <div class="chip-group">
-            <button class="chip" data-mode="time">Tiempo</button>
+            <button class="chip active" data-mode="time">Tiempo</button>
             <button class="chip" data-mode="words">Palabras</button>
           </div>
-          <div class="chip-group">
-            <button class="chip" data-duration="15">15s</button>
-            <button class="chip" data-duration="30">30s</button>
-            <button class="chip" data-duration="60">60s</button>
-            <button class="chip" data-duration="120">120s</button>
+          <div class="chip-group" id="durationChips">
+            <button class="chip active" data-value="15">15s</button>
+            <button class="chip" data-value="30">30s</button>
+            <button class="chip" data-value="60">60s</button>
+            <button class="chip" data-value="120">120s</button>
           </div>
-          <select id="categorySelect" class="category-select"></select>
+          <div class="chip-group" id="wordChips" style="display: none;">
+            <button class="chip" data-value="10">10 pal.</button>
+            <button class="chip active" data-value="25">25 pal.</button>
+            <button class="chip" data-value="50">50 pal.</button>
+            <button class="chip" data-value="100">100 pal.</button>
+          </div>
+          <select id="categorySelect" class="category-select">
+            <option value="spanish">Español General</option>
+            <option value="english">Inglés Básico</option>
+            <option value="code">Programación (JS/HTML)</option>
+            <option value="gaming">Gaming</option>
+            <option value="science">Ciencia</option>
+          </select>
         </div>
 
         <div class="live-metrics">
@@ -75,24 +91,84 @@
           </div>
           <div class="metric">
             <div class="metric-value" id="timeValue">30</div>
-            <div class="metric-label">Tiempo</div>
+            <div class="metric-label" id="timerLabel">Tiempo</div>
           </div>
         </div>
 
-        <div id="textDisplay" class="text-display"></div>
+        <div class="carousel-container">
+          <div id="textDisplay" class="text-display"></div>
+        </div>
+        
         <input id="hiddenInput" class="hidden-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
 
-        <div class="start-hint" id="startHint">Haz clic en el texto y empieza a escribir…</div>
+        <div class="start-hint" id="startHint">Haz clic aquí o pulsa cualquier tecla para empezar a escribir...</div>
 
         <div class="action-row">
           <button class="btn" id="restartBtn">↻ Reiniciar</button>
+          <span class="shortcut-tip">Tip: Pulsa <kbd>Ctrl</kbd> + <kbd>Enter</kbd> para reiniciar rápido</span>
         </div>
       </div>
 
-      <div id="resultsPanel" class="glass-panel results-card" style="display:none"></div>
+      <div id="resultsPanel" class="glass-panel results-card" style="display:none">
+        <h2>🎉 Resultados de la Sesión</h2>
+        <div class="results-grid">
+          <div class="result-box">
+            <span class="result-num" id="resWpm">0</span>
+            <span class="result-lbl">WPM (Velocidad)</span>
+          </div>
+          <div class="result-box">
+            <span class="result-num" id="resAcc">100%</span>
+            <span class="result-lbl">Precisión</span>
+          </div>
+          <div class="result-box">
+            <span class="result-num" id="resKeys">0</span>
+            <span class="result-lbl">Teclas correctas/errores</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="closeResultsBtn">Escribir de nuevo</button>
+      </div>
     </main>
 
-    <!-- ===================== DASHBOARD VIEW ===================== -->
+    <section id="practiceView" class="view">
+      <div class="glass-panel dash-card">
+        <h3 class="section-heading">🎯 Modo Práctica de Mecanografía</h3>
+        <p class="section-sub">Aprende la posición de descanso y técnica táctil (Touch Typing).</p>
+        
+        <div class="practice-layout">
+          <div class="tutorial-text">
+            <h4>La Fila Guía (Home Row)</h4>
+            <p>Coloca tus dedos índices sobre las letras <strong>F</strong> y <strong>J</strong> (notarás un pequeño relieve en tu teclado físico). Desde ahí, tus dedos deben descansar sobre el resto de letras adyacentes:</p>
+            <ul>
+              <li><strong>Mano Izquierda:</strong> Dedo Meñique en <code>A</code>, Anular en <code>S</code>, Corazón en <code>D</code>, Índice en <code>F</code>.</li>
+              <li><strong>Mano Derecha:</strong> Dedo Índice en <code>J</code>, Corazón en <code>K</code>, Anular en <code>L</code>, Meñique en <code>Ñ</code> o <code>;</code>.</li>
+              <li>Ambos pulgares descansan en la <strong>Barra Espaciadora</strong>.</li>
+            </ul>
+          </div>
+          
+          <div class="practice-keyboard-visual">
+            <p class="keyboard-title">Esquema de asignación de dedos:</p>
+            <div class="keyboard-guide">
+              <div class="kbd-row">
+                <span class="key pinky">Q</span><span class="key ring">W</span><span class="key middle">E</span><span class="key index">R</span><span class="key index">T</span>
+                <span class="key index">Y</span><span class="key index">U</span><span class="key middle">I</span><span class="key ring">O</span><span class="key pinky">P</span>
+              </div>
+              <div class="kbd-row">
+                <span class="key pinky active-home">A</span><span class="key ring active-home">S</span><span class="key middle active-home">D</span><span class="key index active-home">F</span><span class="key index">G</span>
+                <span class="key index">H</span><span class="key index active-home">J</span><span class="key middle active-home">K</span><span class="key ring active-home">L</span><span class="key pinky active-home">Ñ</span>
+              </div>
+              <div class="kbd-row">
+                <span class="key pinky">Z</span><span class="key ring">X</span><span class="key middle">C</span><span class="key index">V</span><span class="key index">B</span>
+                <span class="key index">N</span><span class="key index">M</span><span class="key middle">,</span><span class="key ring">.</span><span class="key pinky">-</span>
+              </div>
+              <div class="kbd-row-space">
+                <span class="key-space thumb">Espacio</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="dashboardView" class="view">
       <div class="dash-summary-row">
         <div class="dash-mini-stat glass-panel">
@@ -116,69 +192,68 @@
       <div class="dashboard-grid">
         <div class="glass-panel dash-card">
           <h3 class="section-heading">Progreso reciente</h3>
-          <p class="section-sub">Últimos tests (WPM)</p>
-          <div class="chart-wrap" id="wpmChart"></div>
-        </div>
-        <div class="glass-panel dash-card">
-          <h3 class="section-heading">Historial</h3>
-          <div class="history-list" id="historyList"></div>
+          <p class="section-sub">Tus últimas puntuaciones</p>
+          <div class="history-list" id="historyList">
+            <p style="color:var(--text-muted)">Aún no has completado tests en esta sesión.</p>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ===================== PROFILE VIEW ===================== -->
-    <section id="profileView" class="view"></section>
+    <section id="profileView" class="view">
+      <div class="glass-panel dash-card">
+        <h3 class="section-heading">Perfil de Mecanógrafo</h3>
+        <p class="section-sub">Personaliza tu identidad en la plataforma.</p>
+        
+        <div class="profile-editor">
+          <div class="form-group">
+            <label for="usernameInput">Nombre de Usuario:</label>
+            <input type="text" id="usernameInput" class="custom-input" value="EthosTypist">
+          </div>
+          <div class="profile-rank-card">
+            <h4>Rango de Escritura</h4>
+            <div class="rank-badge" id="userRank">Recluta (Bronce)</div>
+            <p>Completa tests en el modo velocidad para subir de rango y acumular experiencia.</p>
+          </div>
+          <button class="btn btn-primary" id="saveProfileBtn">Guardar Perfil</button>
+        </div>
+      </div>
+    </section>
 
-    <!-- ===================== SETTINGS VIEW ===================== -->
     <section id="settingsView" class="view">
       <div class="glass-panel dash-card">
         <h3 class="section-heading">Tema visual</h3>
         <p class="section-sub">Elige la paleta de color de la app</p>
-        <div class="theme-grid" id="themeGrid"></div>
+        <div class="theme-grid" id="themeGrid">
+          <div class="theme-option active" data-theme="midnight">Midnight</div>
+          <div class="theme-option" data-theme="aurora">Aurora</div>
+          <div class="theme-option" data-theme="ember">Ember</div>
+          <div class="theme-option" data-theme="mono">Mono Dark</div>
+        </div>
       </div>
 
       <div class="glass-panel dash-card" style="margin-top:18px">
         <h3 class="section-heading">Preferencias</h3>
         <div class="settings-row">
           <div>
-            <div class="settings-label">Sonido al escribir</div>
-            <div class="settings-label-sub">Reproduce un clic suave por pulsación</div>
+            <div class="settings-label">Efectos de sonido mecánicos</div>
+            <div class="settings-label-sub">Genera un clic sintético realista por pulsación</div>
           </div>
-          <div class="toggle" id="soundToggle"></div>
-        </div>
-        <div class="settings-row">
-          <div>
-            <div class="settings-label">Difuminar texto no escrito</div>
-            <div class="settings-label-sub">Solo muestra con claridad lo que ya escribiste</div>
-          </div>
-          <div class="toggle" id="blurToggle"></div>
-        </div>
-        <div class="settings-row">
-          <div>
-            <div class="settings-label">Temporizador grande arriba</div>
-            <div class="settings-label-sub">Muestra el tiempo restante en formato banner</div>
-          </div>
-          <div class="toggle" id="timerPosToggle"></div>
+          <label class="switch">
+            <input type="checkbox" id="soundToggle" checked>
+            <span class="slider"></span>
+          </label>
         </div>
       </div>
 
       <div class="glass-panel dash-card" style="margin-top:18px">
-        <h3 class="section-heading">Datos</h3>
-        <p class="section-sub">Borra tu historial y estadísticas guardadas en este navegador</p>
-        <button class="btn" id="resetStatsBtn">Reiniciar estadísticas</button>
+        <h3 class="section-heading">Datos del Sistema</h3>
+        <p class="section-sub">Limpia las estadísticas de localStorage de tu navegador</p>
+        <button class="btn btn-danger" id="resetStatsBtn">Restablecer Aplicación</button>
       </div>
     </section>
   </div>
 
-  <!-- ===================== SCRIPTS ===================== -->
-  <script src="js/storage/utils.js"></script>
-  <script src="js/services/themes.js"></script>
-  <script src="js/services/settings.js"></script>
-  <script src="js/services/timer.js"></script>
-  <script src="js/services/stats.js"></script>
-  <script src="js/services/history.js"></script>
-  <script src="js/services/profile.js"></script>
-  <script src="js/services/typing.js"></script>
   <script src="js/core/app.js"></script>
 </body>
 </html>
