@@ -98,13 +98,12 @@
           </div>
         </div>
 
-        <div class="carousel-container">
+        <label for="hiddenInput" class="carousel-container" style="display: flex; cursor: text;">
           <div id="textDisplay" class="text-display"></div>
-        </div>
-        
-        <input id="hiddenInput" class="hidden-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <input id="hiddenInput" class="hidden-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0; cursor: text; z-index: 2;" />
+        </label>
 
-        <div class="start-hint" id="startHint">Haz clic aquí o pulsa cualquier tecla para empezar a escribir...</div>
+        <div class="start-hint" id="startHint">Haz clic en el cuadro de texto de arriba para empezar a escribir...</div>
 
         <div class="action-row">
           <button class="btn" id="restartBtn">↻ Reiniciar</button>
@@ -134,13 +133,13 @@
 
     <section id="practiceView" class="view">
       <div class="glass-panel dash-card">
-        <h3 class="section-heading">🎯 Práctica Guiada con Teclado Real</h3>
-        <p class="section-sub">Escribe la frase de abajo siguiendo la tecla iluminada en amarillo. Pulsa <kbd>Enter</kbd> al terminar para procesarla.</p>
+        <h3 class="section-heading">🎯 Práctica Guiada (Modo Código y Frases Completas)</h3>
+        <p class="section-sub">Escribe la línea de código o frase de abajo siguiendo la guía visual del teclado interactivo. Al terminar cada línea, pulsa <kbd>Enter</kbd> para avanzar.</p>
         
-        <div class="carousel-container practice-carousel">
+        <label for="practiceHiddenInput" class="carousel-container practice-carousel" style="display: flex; cursor: text; position: relative;">
           <div id="practiceTextDisplay" class="text-display"></div>
-        </div>
-        <input id="practiceHiddenInput" class="hidden-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <input id="practiceHiddenInput" class="hidden-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0; cursor: text; z-index: 2;" />
+        </label>
         
         <div class="interactive-keyboard" id="digitalKeyboard">
           <div class="kbd-row row-letters-1">
@@ -243,40 +242,21 @@
             <div class="profile-rank-card" style="margin-top: 15px;">
               <div style="display:flex; justify-content:space-between; align-items:center;">
                 <h4>Rango de Escritura</h4>
-                <div class="rank-badge" id="userRank">Iniciado (Bronce)</div>
+                <div class="rank-badge" id="userRank">Recluta (Bronce)</div>
               </div>
               
               <div class="xp-bar-container">
-                <div class="xp-bar-fill" id="xpBarFill" style="width: 10%;"></div>
+                <div class="xp-bar-fill" id="xpBarFill" style="width: 25%;"></div>
               </div>
               <div class="xp-labels">
-                <span id="xpCurrent">0 Sesiones</span>
-                <span id="xpGoal">Siguiente Rango: 10 Sesiones</span>
+                <span id="xpCurrent">25 WPM</span>
+                <span id="xpGoal">Siguiente Rango: 40 WPM</span>
               </div>
-              <p style="margin-top: 12px; font-size: 0.85rem; color: var(--text-muted);">Tu rango ahora se calcula en base a tu esfuerzo y regularidad (cantidad total de prácticas finalizadas) en lugar de velocidad pura.</p>
+              <p style="margin-top: 12px; font-size: 0.85rem; color: var(--text-muted);">Completa tests para incrementar tu velocidad punta de WPM y desbloquear nuevos marcos dinámicos para tu avatar.</p>
             </div>
 
             <button class="btn btn-primary" id="saveProfileBtn" style="width: 100%; justify-content: center; margin-top: 15px;">Guardar Perfil</button>
           </div>
-        </div>
-      </div>
-
-      <div class="glass-panel dash-card" style="margin-top:18px">
-        <h3 class="section-heading">🏆 Clasificatoria Global de Constancia</h3>
-        <p class="section-sub">Posición calculada por la cantidad total de entrenamientos o textos completados con éxito.</p>
-        <div style="overflow-x: auto; margin-top:15px;">
-          <table class="ranking-table" style="width:100%; border-collapse: collapse; min-width: 400px;">
-            <thead>
-              <tr style="border-bottom: 2px solid rgba(255,255,255,0.1); text-align: left;">
-                <th style="padding: 10px;">Puesto</th>
-                <th style="padding: 10px;">Mecanógrafo</th>
-                <th style="padding: 10px; text-align: center;">Textos Completados</th>
-                <th style="padding: 10px; text-align: right;">Velocidad Punta</th>
-              </tr>
-            </thead>
-            <tbody id="rankingLeaderboardBody">
-              </tbody>
-          </table>
         </div>
       </div>
     </section>
@@ -338,7 +318,6 @@
     </section>
   </div>
 
-  <script src="js/components/typing.js"></script>
   <script src="js/core/app.js"></script>
 </body>
 </html>
