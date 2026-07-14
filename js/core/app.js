@@ -1,8 +1,8 @@
 /**
- * ETHOS SPEEDTYPING v7.1 NATIVE CORE ENGINE
+ * ETHOS SPEEDTYPING v7.2 - ENGINE CORE NATIVO
  */
 
-// --- SEMILLAS DE BASE DE DATOS LOCALES (Fallback local instantáneo) ---
+// --- SEMILLAS DE BASE DE DATOS LOCALES ---
 const CATEGORIES_DATA = {
   spanish: [
     "el veloz murcielago hindu comia feliz cardillo y cafe",
@@ -38,11 +38,11 @@ const CATEGORIES_DATA = {
   ]
 };
 
-// --- CONFIGURACIÓN DE ESTADO ---
+// --- ESTADO GENERAL DE LA APLICACIÓN ---
 let appState = {
   selectedCategory: 'spanish',
-  gameMode: 'time', // 'time' o 'words'
-  duration: 30, // segundos en modo tiempo / palabras máximas en modo palabras
+  gameMode: 'time', 
+  duration: 30,
   timeLeft: 30,
   words: [],
   activeWordIndex: 0,
@@ -53,10 +53,24 @@ let appState = {
     incorrectChars: 0,
     totalTyped: 0
   },
+  
+  // Preferencias
   soundEnabled: true,
+  ignoreCase: false,
+  ignorePunctuation: false,
+  
+  // Perfil
   username: "EthosTypist",
   bestWpm: 0,
-  testsCompleted: 0
+  testsCompleted: 0,
+
+  // Estado especial para modo Práctica Interactiva
+  practice: {
+    words: [],
+    activeWordIndex: 0,
+    typedValue: '',
+    hasFinished: false
+  }
 };
 
 // --- SÍNTESIS DE AUDIO REALISTA (Web Audio API) ---
@@ -67,11 +81,9 @@ function playKeyboardClick() {
     const oscillator = audioCtx.createOscillator();
     const gainNode = audioCtx.createGain();
 
-    // Simula el tono de un switch mecánico (azul/marrón)
     oscillator.type = 'triangle';
     oscillator.frequency.setValueAtTime(140 + Math.random() * 60, audioCtx.currentTime);
     
-    // Curva de decaimiento del clic
     gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime);
     gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
 
@@ -81,56 +93,42 @@ function playKeyboardClick() {
     oscillator.start();
     oscillator.stop(audioCtx.currentTime + 0.05);
   } catch (err) {
-    console.warn("No se pudo sintetizar el audio:", err);
+    console.warn("No se pudo iniciar el sintetizador de audio:", err);
   }
 }
 
-// --- RENDERS DE INTERFAZ & NAVEGACIÓN ---
-document.querySelectorAll('.nav-tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    
-    tab.classList.add('active');
-    const viewId = tab.getAttribute('data-view');
-    document.getElementById(viewId).classList.add('active');
-    
-    if (viewId === 'typingView') {
-      resetGame();
-    }
-  });
-});
-
-// --- TUTORIAL ONBOARDING ---
-function initOnboarding() {
-  const modal = document.getElementById('onboardingModal');
-  const hasCompleted = localStorage.getItem('ethos_onboarding_done');
+// --- CONFIGURACIÓN DE FILTROS (Mayúsculas y Puntuación) ---
+function sanitizeText(text) {
+  let result = text;
   
-  if (!hasCompleted) {
-    modal.style.display = 'flex';
-  } else {
-    modal.style.display = 'none';
+  // Aplicar filtro de ignorar mayúsculas
+  if (appState.ignoreCase) {
+    result = result.toLowerCase();
   }
   
-  document.getElementById('closeOnboardingBtn').addEventListener('click', () => {
-    localStorage.setItem('ethos_onboarding_done', 'true');
-    modal.style.display = 'none';
-    document.getElementById('hiddenInput').focus();
-  });
+  // Aplicar filtro de ignorar puntuación
+  if (appState.ignorePunctuation) {
+    // Elimina caracteres especiales comunes dejando solo letras, números y espacios
+    result = result.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"'¿]/g, "");
+  }
+  
+  return result;
 }
 
-// --- CONSTRUCTOR DE TEXTO Y EFECTO CARRUSEL ---
+// --- CONSTRUCTOR DE TEXTO Y EFECTO CARRUSEL CENTRADO ---
 function generateText() {
   const list = CATEGORIES_DATA[appState.selectedCategory] || CATEGORIES_DATA['spanish'];
-  // Duplicar y mezclar oraciones para obtener suficientes palabras
   let rawText = "";
   for (let i = 0; i < 5; i++) {
     rawText += list[Math.floor(Math.random() * list.length)] + " ";
   }
   rawText = rawText.trim();
+  
+  // Aplicar filtros de texto antes de pintar
+  rawText = sanitizeText(rawText);
+
   appState.words = rawText.split(/\s+/);
   
-  // Limitar palabras en base al modo seleccionado si aplica
   if (appState.gameMode === 'words') {
     appState.words = appState.words.slice(0, appState.duration);
   }
@@ -143,7 +141,6 @@ function generateText() {
     wordSpan.className = index === 0 ? 'word active' : 'word';
     wordSpan.id = `word-${index}`;
     
-    // Convertir palabra a letras individuales
     word.split('').forEach(char => {
       const charSpan = document.createElement('span');
       charSpan.className = 'letter pending';
@@ -155,52 +152,26 @@ function generateText() {
   });
   
   appState.activeWordIndex = 0;
-  alignCarousel();
+  alignCarousel('textDisplay', appState.activeWordIndex, '.carousel-container');
 }
 
-// --- CÁLCULO FÍSICO DE ALINEACIÓN (CARRUSEL CENTRADO) ---
-function alignCarousel() {
-  const container = document.querySelector('.carousel-container');
-  const textDisplay = document.getElementById('textDisplay');
-  const activeWord = document.getElementById(`word-${appState.activeWordIndex}`);
+// --- CÁLCULO DE ALINEACIÓN DEL CARRUSEL ---
+function alignCarousel(displayId, activeIndex, containerSelector) {
+  const container = document.querySelector(containerSelector);
+  const textDisplay = document.getElementById(displayId);
+  const activeWord = textDisplay.querySelector(`.word:nth-child(${activeIndex + 1})`);
   
-  if (!activeWord) return;
+  if (!activeWord || !container) return;
   
   const containerWidth = container.offsetWidth;
   const activeOffsetLeft = activeWord.offsetLeft;
   const activeWidth = activeWord.offsetWidth;
   
-  // Centrar palabra activa restando su ancho geométrico
   const shiftX = (containerWidth / 2) - activeOffsetLeft - (activeWidth / 2);
   textDisplay.style.transform = `translateX(${shiftX}px)`;
 }
 
-// --- MANEJO DEL BUCLE DE TIEMPO (TIMER STRICT RESET FIX) ---
-function startTimer() {
-  if (appState.timerInterval) {
-    clearInterval(appState.timerInterval);
-  }
-  
-  appState.timeLeft = appState.duration;
-  document.getElementById('timeValue').textContent = appState.timeLeft;
-  
-  appState.timerInterval = setInterval(() => {
-    if (appState.gameMode === 'time') {
-      appState.timeLeft--;
-      document.getElementById('timeValue').textContent = appState.timeLeft;
-      
-      if (appState.timeLeft <= 0) {
-        endGame();
-      }
-    } else {
-      // En modo palabras contamos de forma ascendente como cronómetro
-      appState.timeLeft++;
-      document.getElementById('timeValue').textContent = appState.timeLeft;
-    }
-  }, 1000);
-}
-
-// --- ANALIZADOR DE ESCRITURA EN VIVO (Feedback Letra por Letra) ---
+// --- MOTOR DE ESCRITURA PRINCIPAL ---
 const hiddenInput = document.getElementById('hiddenInput');
 
 hiddenInput.addEventListener('input', (e) => {
@@ -220,12 +191,11 @@ hiddenInput.addEventListener('input', (e) => {
   
   playKeyboardClick();
   
-  // Si presiona espacio para cambiar de palabra
   if (typedVal.endsWith(' ')) {
     const cleanVal = typedVal.trim();
     if (cleanVal === activeWord) {
       activeWordSpan.className = 'word completed';
-      appState.stats.correctChars += activeWord.length + 1; // +1 espacio
+      appState.stats.correctChars += activeWord.length + 1;
     } else {
       activeWordSpan.className = 'word completed incorrect-word';
     }
@@ -233,19 +203,16 @@ hiddenInput.addEventListener('input', (e) => {
     appState.activeWordIndex++;
     hiddenInput.value = '';
     
-    // Verificar final del juego
     if (appState.activeWordIndex >= appState.words.length) {
       endGame();
     } else {
       const nextWordSpan = document.getElementById(`word-${appState.activeWordIndex}`);
       if (nextWordSpan) nextWordSpan.className = 'word active';
-      alignCarousel();
+      alignCarousel('textDisplay', appState.activeWordIndex, '.carousel-container');
     }
     return;
   }
   
-  // Validación letra por letra
-  let hasErrors = false;
   for (let i = 0; i < letterSpans.length; i++) {
     const targetChar = activeWord[i];
     const typedChar = typedVal[i];
@@ -256,14 +223,35 @@ hiddenInput.addEventListener('input', (e) => {
       letterSpans[i].className = 'letter correct';
     } else {
       letterSpans[i].className = 'letter incorrect';
-      hasErrors = true;
       appState.stats.incorrectChars++;
     }
   }
   
-  // Live Metrics
   calculateLiveMetrics();
 });
+
+// --- CRONÓMETRO ---
+function startTimer() {
+  if (appState.timerInterval) {
+    clearInterval(appState.timerInterval);
+  }
+  
+  appState.timeLeft = appState.gameMode === 'time' ? appState.duration : 0;
+  document.getElementById('timeValue').textContent = appState.timeLeft;
+  
+  appState.timerInterval = setInterval(() => {
+    if (appState.gameMode === 'time') {
+      appState.timeLeft--;
+      document.getElementById('timeValue').textContent = appState.timeLeft;
+      if (appState.timeLeft <= 0) {
+        endGame();
+      }
+    } else {
+      appState.timeLeft++;
+      document.getElementById('timeValue').textContent = appState.timeLeft;
+    }
+  }, 1000);
+}
 
 function calculateLiveMetrics() {
   const totalCorrect = appState.stats.correctChars;
@@ -281,7 +269,6 @@ function calculateLiveMetrics() {
   document.getElementById('accValue').textContent = `${acc}%`;
 }
 
-// --- TERMINACIÓN DE PARTIDA Y RESULTADOS ---
 function endGame() {
   clearInterval(appState.timerInterval);
   appState.testStarted = false;
@@ -291,13 +278,11 @@ function endGame() {
   const totalTyped = appState.stats.correctChars + appState.stats.incorrectChars;
   const acc = totalTyped > 0 ? Math.round((appState.stats.correctChars / totalTyped) * 100) : 100;
 
-  // Persistir Datos
   appState.testsCompleted++;
   if (wpm > appState.bestWpm) appState.bestWpm = wpm;
   saveData();
   updateDashboard();
 
-  // Mostrar Panel de Resultados
   document.getElementById('typingPanel').style.display = 'none';
   const resultsPanel = document.getElementById('resultsPanel');
   resultsPanel.style.display = 'block';
@@ -307,7 +292,6 @@ function endGame() {
   document.getElementById('resKeys').textContent = `${appState.stats.correctChars} / ${appState.stats.incorrectChars}`;
 }
 
-// --- REINICIAR (Hotfix de Temporizador estricto) ---
 function resetGame() {
   if (appState.timerInterval) {
     clearInterval(appState.timerInterval);
@@ -335,12 +319,191 @@ function resetGame() {
   document.getElementById('resultsPanel').style.display = 'none';
   
   generateText();
-  setTimeout(() => {
-    hiddenInput.focus();
-  }, 50);
+  setTimeout(() => { hiddenInput.focus(); }, 50);
 }
 
-// --- ATAJO DE TECLADO: Ctrl + Enter ---
+// --- SECCIÓN MODO DE PRÁCTICA CON TECLADO VIRTUAL ---
+const practiceHiddenInput = document.getElementById('practiceHiddenInput');
+
+function loadPracticeSentence() {
+  const list = CATEGORIES_DATA[appState.selectedCategory] || CATEGORIES_DATA['spanish'];
+  let phrase = list[Math.floor(Math.random() * list.length)];
+  
+  // Limitar frase de práctica a 5 palabras si se prefiere más fácil, o sanitizar
+  phrase = sanitizeText(phrase);
+  
+  appState.practice.words = phrase.split(/\s+/);
+  appState.practice.activeWordIndex = 0;
+  appState.practice.hasFinished = false;
+  
+  const practiceTextDisplay = document.getElementById('practiceTextDisplay');
+  practiceTextDisplay.innerHTML = '';
+  
+  appState.practice.words.forEach((word, index) => {
+    const wordSpan = document.createElement('span');
+    wordSpan.className = index === 0 ? 'word active' : 'word';
+    wordSpan.id = `pword-${index}`;
+    
+    word.split('').forEach(char => {
+      const charSpan = document.createElement('span');
+      charSpan.className = 'letter pending';
+      charSpan.textContent = char;
+      wordSpan.appendChild(charSpan);
+    });
+    
+    practiceTextDisplay.appendChild(wordSpan);
+  });
+  
+  practiceHiddenInput.value = '';
+  alignCarousel('practiceTextDisplay', 0, '.practice-carousel');
+  highlightNextKey();
+}
+
+// Identifica la tecla que se debe pulsar y la ilumina en amarillo
+function highlightNextKey() {
+  // Limpiar pistas anteriores
+  document.querySelectorAll('.key').forEach(key => key.classList.remove('next-key-hint'));
+  
+  if (appState.practice.hasFinished) {
+    // Al finalizar toda la frase de práctica, resaltar la tecla ENTER
+    document.getElementById('key-ENTER').classList.add('next-key-hint');
+    return;
+  }
+  
+  const activeWord = appState.practice.words[appState.practice.activeWordIndex];
+  const typedVal = practiceHiddenInput.value;
+  
+  let nextChar = '';
+  
+  // Si el usuario ya completó los caracteres de la palabra activa, el siguiente carácter es un Espacio
+  if (typedVal.length === activeWord.length) {
+    nextChar = ' ';
+  } else {
+    nextChar = activeWord[typedVal.length];
+  }
+  
+  if (!nextChar) return;
+  
+  // Buscar elemento de la tecla correspondiente en el teclado virtual
+  let keyId = '';
+  if (nextChar === ' ') {
+    keyId = 'key-SPACE';
+  } else if (nextChar === ',') {
+    keyId = 'key-COMMA';
+  } else if (nextChar === '.') {
+    keyId = 'key-PERIOD';
+  } else if (nextChar === '-') {
+    keyId = 'key-MINUS';
+  } else {
+    keyId = `key-${nextChar.toUpperCase()}`;
+  }
+  
+  const targetKeyElement = document.getElementById(keyId);
+  if (targetKeyElement) {
+    targetKeyElement.classList.add('next-key-hint');
+  }
+}
+
+// Escuchador de entrada de caracteres para la Práctica Interactiva
+practiceHiddenInput.addEventListener('input', () => {
+  const typedVal = practiceHiddenInput.value;
+  const activeWord = appState.practice.words[appState.practice.activeWordIndex];
+  const activeWordSpan = document.getElementById(`pword-${appState.practice.activeWordIndex}`);
+  
+  if (!activeWordSpan) return;
+  
+  const letterSpans = activeWordSpan.querySelectorAll('.letter');
+  playKeyboardClick();
+  
+  if (typedVal.endsWith(' ')) {
+    const cleanVal = typedVal.trim();
+    if (cleanVal === activeWord) {
+      activeWordSpan.className = 'word completed';
+    } else {
+      activeWordSpan.className = 'word completed incorrect-word';
+    }
+    
+    appState.practice.activeWordIndex++;
+    practiceHiddenInput.value = '';
+    
+    if (appState.practice.activeWordIndex >= appState.practice.words.length) {
+      appState.practice.hasFinished = true;
+    } else {
+      const nextWordSpan = document.getElementById(`pword-${appState.practice.activeWordIndex}`);
+      if (nextWordSpan) nextWordSpan.className = 'word active';
+      alignCarousel('practiceTextDisplay', appState.practice.activeWordIndex, '.practice-carousel');
+    }
+    highlightNextKey();
+    return;
+  }
+  
+  // Feedback visual de errores de la palabra activa en Práctica
+  for (let i = 0; i < letterSpans.length; i++) {
+    const targetChar = activeWord[i];
+    const typedChar = typedVal[i];
+    
+    if (typedChar === undefined) {
+      letterSpans[i].className = 'letter pending';
+    } else if (typedChar === targetChar) {
+      letterSpans[i].className = 'letter correct';
+    } else {
+      letterSpans[i].className = 'letter incorrect';
+    }
+  }
+  
+  highlightNextKey();
+});
+
+// Registrar evento de tecla Enter para procesar la frase acabada en Práctica
+practiceHiddenInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (appState.practice.hasFinished) {
+      alert("¡Excelente trabajo completando esta frase!");
+      loadPracticeSentence();
+      practiceHiddenInput.focus();
+    } else {
+      // Si no ha acabado toda la frase, Enter no avanza
+      alert("Debes escribir todas las palabras de la frase antes de pulsar Enter.");
+    }
+  }
+});
+
+// Forzar foco al hacer clic en el teclado de práctica o el texto
+document.querySelector('.practice-carousel').addEventListener('click', () => {
+  practiceHiddenInput.focus();
+});
+document.getElementById('digitalKeyboard').addEventListener('click', () => {
+  practiceHiddenInput.focus();
+});
+
+// Botón para saltar frase
+document.getElementById('nextPracticeBtn').addEventListener('click', () => {
+  loadPracticeSentence();
+  practiceHiddenInput.focus();
+});
+
+
+// --- NAVEGACIÓN Y CONFIGURACIÓN ---
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    
+    tab.classList.add('active');
+    const viewId = tab.getAttribute('data-view');
+    document.getElementById(viewId).classList.add('active');
+    
+    if (viewId === 'typingView') {
+      resetGame();
+    } else if (viewId === 'practiceView') {
+      loadPracticeSentence();
+      setTimeout(() => { practiceHiddenInput.focus(); }, 150);
+    }
+  });
+});
+
+// Atajo de Teclado global (Ctrl + Enter) para reiniciar partida
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.key === 'Enter') {
     e.preventDefault();
@@ -348,12 +511,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Enforzar foco en input oculto al hacer clic en el contenedor de texto
-document.querySelector('.carousel-container').addEventListener('click', () => {
-  hiddenInput.focus();
-});
-
-// --- SELECCIONADORES DE MODOS Y CHIPS ---
+// --- SELECTORES DE MODOS (TIEMPO / PALABRAS) ---
 document.querySelectorAll('[data-mode]').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
@@ -388,7 +546,7 @@ document.getElementById('categorySelect').addEventListener('change', (e) => {
   resetGame();
 });
 
-// --- PERSISTENCIA (LOCAL STORAGE) ---
+// --- PERSISTENCIA & STORAGE ---
 function loadData() {
   const data = localStorage.getItem('ethos_speedtyping_profile');
   if (data) {
@@ -397,9 +555,13 @@ function loadData() {
     appState.bestWpm = parsed.bestWpm || 0;
     appState.testsCompleted = parsed.testsCompleted || 0;
     appState.soundEnabled = parsed.soundEnabled !== undefined ? parsed.soundEnabled : true;
+    appState.ignoreCase = parsed.ignoreCase !== undefined ? parsed.ignoreCase : false;
+    appState.ignorePunctuation = parsed.ignorePunctuation !== undefined ? parsed.ignorePunctuation : false;
     
     document.getElementById('usernameInput').value = appState.username;
     document.getElementById('soundToggle').checked = appState.soundEnabled;
+    document.getElementById('ignoreCaseToggle').checked = appState.ignoreCase;
+    document.getElementById('ignorePunctuationToggle').checked = appState.ignorePunctuation;
   }
 }
 
@@ -408,7 +570,9 @@ function saveData() {
     username: appState.username,
     bestWpm: appState.bestWpm,
     testsCompleted: appState.testsCompleted,
-    soundEnabled: appState.soundEnabled
+    soundEnabled: appState.soundEnabled,
+    ignoreCase: appState.ignoreCase,
+    ignorePunctuation: appState.ignorePunctuation
   };
   localStorage.setItem('ethos_speedtyping_profile', JSON.stringify(data));
 }
@@ -417,7 +581,6 @@ function updateDashboard() {
   document.getElementById('dashTestsCompleted').textContent = appState.testsCompleted;
   document.getElementById('dashBestWpm').textContent = appState.bestWpm;
   
-  // Generar un rango visual basado en sus WPM récord
   let rank = "Principiante (Bronce)";
   if (appState.bestWpm > 40) rank = "Intermedio (Plata)";
   if (appState.bestWpm > 70) rank = "Experto (Oro)";
@@ -427,10 +590,22 @@ function updateDashboard() {
   if (userRankDiv) userRankDiv.textContent = rank;
 }
 
-// --- AJUSTES Y EVENTOS DE AJUSTES ---
+// --- AJUSTES Y EVENTOS ---
 document.getElementById('soundToggle').addEventListener('change', (e) => {
   appState.soundEnabled = e.target.checked;
   saveData();
+});
+
+document.getElementById('ignoreCaseToggle').addEventListener('change', (e) => {
+  appState.ignoreCase = e.target.checked;
+  saveData();
+  resetGame(); // Regenerar texto con el cambio aplicado
+});
+
+document.getElementById('ignorePunctuationToggle').addEventListener('change', (e) => {
+  appState.ignorePunctuation = e.target.checked;
+  saveData();
+  resetGame(); // Regenerar texto con el cambio aplicado
 });
 
 document.getElementById('saveProfileBtn').addEventListener('click', () => {
@@ -440,7 +615,7 @@ document.getElementById('saveProfileBtn').addEventListener('click', () => {
 });
 
 document.getElementById('resetStatsBtn').addEventListener('click', () => {
-  if (confirm("¿Estás seguro de que quieres restablecer todos los datos del juego?")) {
+  if (confirm("¿Estás seguro de que deseas restablecer por completo la aplicación?")) {
     localStorage.clear();
     location.reload();
   }
@@ -450,7 +625,7 @@ document.getElementById('closeResultsBtn').addEventListener('click', () => {
   resetGame();
 });
 
-// --- CONFIGURACIÓN DE TEMA ---
+// Configuración de temas
 document.querySelectorAll('.theme-option').forEach(opt => {
   opt.addEventListener('click', () => {
     document.querySelectorAll('.theme-option').forEach(o => o.classList.remove('active'));
@@ -460,8 +635,26 @@ document.querySelectorAll('.theme-option').forEach(opt => {
   });
 });
 
+// Inicialización del tutorial (onboarding)
+function initOnboarding() {
+  const modal = document.getElementById('onboardingModal');
+  const hasCompleted = localStorage.getItem('ethos_onboarding_done');
+  if (!hasCompleted) {
+    modal.style.display = 'flex';
+  }
+  document.getElementById('closeOnboardingBtn').addEventListener('click', () => {
+    localStorage.setItem('ethos_onboarding_done', 'true');
+    modal.style.display = 'none';
+    hiddenInput.focus();
+  });
+}
+
 // --- BOOTSTRAP INITIALIZATION ---
-window.addEventListener('resize', alignCarousel);
+window.addEventListener('resize', () => {
+  alignCarousel('textDisplay', appState.activeWordIndex, '.carousel-container');
+  alignCarousel('practiceTextDisplay', appState.practice.activeWordIndex, '.practice-carousel');
+});
+
 window.onload = () => {
   loadData();
   updateDashboard();

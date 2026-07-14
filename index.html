@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ethos Speedtyping v7.1</title>
-  <meta name="description" content="Test de mecanografía moderno con métricas en vivo, dashboard de progreso, perfil con niveles y temas glass.">
+  <title>Ethos Speedtyping v7.2</title>
+  <meta name="description" content="Test de mecanografía moderno con teclado interactivo, filtros de accesibilidad y carrusel centrado.">
   <meta name="theme-color" content="#0a0c12">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
 </head>
 <body data-theme="midnight">
 
-  <div id="onboardingModal" class="modal-overlay">
+  <div id="onboardingModal" class="modal-overlay" style="display: none;">
     <div class="glass-panel modal-content">
       <div class="modal-header">
         <h2>⚡ ¡Bienvenido a Ethos Speedtyping!</h2>
@@ -41,11 +41,11 @@
     <header class="topbar glass-panel">
       <div class="brand">
         <span class="brand-mark">Ethos<span>Speedtyping</span></span>
-        <span class="brand-version">v7.1</span>
+        <span class="brand-version">v7.2</span>
       </div>
       <nav class="nav-tabs">
         <button class="nav-tab active" data-view="typingView">Escribir</button>
-        <button class="nav-tab" data-view="practiceView">Práctica</button>
+        <button class="nav-tab" data-view="practiceView">Práctica Interactiva</button>
         <button class="nav-tab" data-view="dashboardView">Dashboard</button>
         <button class="nav-tab" data-view="profileView">Perfil</button>
         <button class="nav-tab" data-view="settingsView">Ajustes</button>
@@ -66,10 +66,10 @@
             <button class="chip" data-value="120">120s</button>
           </div>
           <div class="chip-group" id="wordChips" style="display: none;">
-            <button class="chip" data-value="10">10 pal.</button>
-            <button class="chip active" data-value="25">25 pal.</button>
+            <button class="chip" data-value="5">5 pal. (Fácil)</button>
+            <button class="chip active" data-value="10">10 pal.</button>
+            <button class="chip" data-value="25">25 pal.</button>
             <button class="chip" data-value="50">50 pal.</button>
-            <button class="chip" data-value="100">100 pal.</button>
           </div>
           <select id="categorySelect" class="category-select">
             <option value="spanish">Español General</option>
@@ -131,40 +131,35 @@
 
     <section id="practiceView" class="view">
       <div class="glass-panel dash-card">
-        <h3 class="section-heading">🎯 Modo Práctica de Mecanografía</h3>
-        <p class="section-sub">Aprende la posición de descanso y técnica táctil (Touch Typing).</p>
+        <h3 class="section-heading">🎯 Práctica Guiada con Teclado Digital</h3>
+        <p class="section-sub">Escribe la frase de abajo siguiendo la tecla iluminada en amarillo. Pulsa <kbd>Enter</kbd> al terminar para procesarla.</p>
         
-        <div class="practice-layout">
-          <div class="tutorial-text">
-            <h4>La Fila Guía (Home Row)</h4>
-            <p>Coloca tus dedos índices sobre las letras <strong>F</strong> y <strong>J</strong> (notarás un pequeño relieve en tu teclado físico). Desde ahí, tus dedos deben descansar sobre el resto de letras adyacentes:</p>
-            <ul>
-              <li><strong>Mano Izquierda:</strong> Dedo Meñique en <code>A</code>, Anular en <code>S</code>, Corazón en <code>D</code>, Índice en <code>F</code>.</li>
-              <li><strong>Mano Derecha:</strong> Dedo Índice en <code>J</code>, Corazón en <code>K</code>, Anular en <code>L</code>, Meñique en <code>Ñ</code> o <code>;</code>.</li>
-              <li>Ambos pulgares descansan en la <strong>Barra Espaciadora</strong>.</li>
-            </ul>
+        <div class="carousel-container practice-carousel">
+          <div id="practiceTextDisplay" class="text-display"></div>
+        </div>
+        <input id="practiceHiddenInput" class="hidden-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        
+        <div class="interactive-keyboard" id="digitalKeyboard">
+          <div class="kbd-row">
+            <span class="key" id="key-Q">Q</span><span class="key" id="key-W">W</span><span class="key" id="key-E">E</span><span class="key" id="key-R">R</span><span class="key" id="key-T">T</span>
+            <span class="key" id="key-Y">Y</span><span class="key" id="key-U">U</span><span class="key" id="key-I">I</span><span class="key" id="key-O">O</span><span class="key" id="key-P">P</span>
           </div>
-          
-          <div class="practice-keyboard-visual">
-            <p class="keyboard-title">Esquema de asignación de dedos:</p>
-            <div class="keyboard-guide">
-              <div class="kbd-row">
-                <span class="key pinky">Q</span><span class="key ring">W</span><span class="key middle">E</span><span class="key index">R</span><span class="key index">T</span>
-                <span class="key index">Y</span><span class="key index">U</span><span class="key middle">I</span><span class="key ring">O</span><span class="key pinky">P</span>
-              </div>
-              <div class="kbd-row">
-                <span class="key pinky active-home">A</span><span class="key ring active-home">S</span><span class="key middle active-home">D</span><span class="key index active-home">F</span><span class="key index">G</span>
-                <span class="key index">H</span><span class="key index active-home">J</span><span class="key middle active-home">K</span><span class="key ring active-home">L</span><span class="key pinky active-home">Ñ</span>
-              </div>
-              <div class="kbd-row">
-                <span class="key pinky">Z</span><span class="key ring">X</span><span class="key middle">C</span><span class="key index">V</span><span class="key index">B</span>
-                <span class="key index">N</span><span class="key index">M</span><span class="key middle">,</span><span class="key ring">.</span><span class="key pinky">-</span>
-              </div>
-              <div class="kbd-row-space">
-                <span class="key-space thumb">Espacio</span>
-              </div>
-            </div>
+          <div class="kbd-row">
+            <span class="key" id="key-A">A</span><span class="key" id="key-S">S</span><span class="key" id="key-D">D</span><span class="key" id="key-F">F</span><span class="key" id="key-G">G</span>
+            <span class="key" id="key-H">H</span><span class="key" id="key-J">J</span><span class="key" id="key-K">K</span><span class="key" id="key-L">L</span><span class="key" id="key-Ñ">Ñ</span>
           </div>
+          <div class="kbd-row">
+            <span class="key" id="key-Z">Z</span><span class="key" id="key-X">X</span><span class="key" id="key-C">C</span><span class="key" id="key-V">V</span><span class="key" id="key-B">B</span>
+            <span class="key" id="key-N">N</span><span class="key" id="key-M">M</span><span class="key" id="key-COMMA">,</span><span class="key" id="key-PERIOD">.</span><span class="key" id="key-MINUS">-</span>
+          </div>
+          <div class="kbd-row">
+            <span class="key key-space" id="key-SPACE">Espacio</span>
+            <span class="key key-enter" id="key-ENTER">Enter ↵</span>
+          </div>
+        </div>
+        
+        <div class="action-row" style="margin-top:20px;">
+          <button class="btn btn-primary" id="nextPracticeBtn">Siguiente Frase</button>
         </div>
       </div>
     </section>
@@ -191,10 +186,10 @@
 
       <div class="dashboard-grid">
         <div class="glass-panel dash-card">
-          <h3 class="section-heading">Progreso reciente</h3>
-          <p class="section-sub">Tus últimas puntuaciones</p>
+          <h3 class="section-heading">Historial Reciente</h3>
+          <p class="section-sub">Resultados guardados localmente</p>
           <div class="history-list" id="historyList">
-            <p style="color:var(--text-muted)">Aún no has completado tests en esta sesión.</p>
+            <p style="color:var(--text-muted)">Completa un test para guardar estadísticas de progreso.</p>
           </div>
         </div>
       </div>
@@ -233,8 +228,31 @@
       </div>
 
       <div class="glass-panel dash-card" style="margin-top:18px">
-        <h3 class="section-heading">Preferencias</h3>
+        <h3 class="section-heading">Filtros de Accesibilidad y Configuración</h3>
+        
         <div class="settings-row">
+          <div>
+            <div class="settings-label">Ignorar Mayúsculas</div>
+            <div class="settings-label-sub">Fuerza a que todo el texto aparezca y se valide solo en minúsculas</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="ignoreCaseToggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <div class="settings-label">Ignorar Signos de Puntuación</div>
+            <div class="settings-label-sub">Elimina comas, puntos y símbolos especiales del generador de texto</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="ignorePunctuationToggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="settings-row" style="margin-top:10px;">
           <div>
             <div class="settings-label">Efectos de sonido mecánicos</div>
             <div class="settings-label-sub">Genera un clic sintético realista por pulsación</div>
